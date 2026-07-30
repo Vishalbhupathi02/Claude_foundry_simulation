@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Heat No.">
+<meta name="theme-color" content="#171614">
+<title>Heat No. — Aluminium Foundry</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#171614;
+  --panel:#211F1C;
+  --panel2:#2A2724;
+  --line:#3A3630;
+  --text:#E9E4D8;
+  --muted:#9A9285;
+  --sand:#D8CFBA;
+  --safety:#E8B71A;
+  --bad:#C6503C;
+  --good:#7E9C5E;
+  --disp:'Oswald', 'Haettenschweiler', 'Arial Narrow', system-ui, sans-serif;
+  --mono:'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --body:'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--text);font-family:var(--body);
+  font-size:15px;line-height:1.5;
+  padding-bottom:env(safe-area-inset-bottom);
+  overscroll-behavior-y:contain;
+}
+
+/* ---------- instrument strip ---------- */
+#strip{
+  position:sticky;top:0;z-index:40;
+  background:linear-gradient(180deg,#1D1B18,#171614);
+  border-bottom:1px solid var(--line);
+  padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;
+}
+.gauges{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line)}
+.gauge{background:#1D1B18;padding:6px 8px}
+.gauge .k{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.gauge .v{font-family:var(--mono);font-size:15px;font-weight:600;letter-spacing:-.01em;margin-top:1px}
+.gauge .v.neg{color:var(--bad)}
+.gauge .v.pos{color:var(--good)}
+
+/* ---------- process flow ---------- */
+#flow{display:flex;gap:0;margin-top:8px;border:1px solid var(--line)}
+#flow div{
+  flex:1;text-align:center;font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;
+  padding:5px 1px;color:#6A6459;border-right:1px solid var(--line);text-transform:uppercase;
+}
+#flow div:last-child{border-right:none}
+#flow div.on{background:var(--safety);color:#171614;font-weight:600}
+#flow div.done{color:var(--sand)}
+
+/* ---------- layout ---------- */
+#view{padding:14px 12px 130px;max-width:640px;margin:0 auto}
+h1{font-family:var(--disp);font-weight:500;font-size:27px;letter-spacing:.02em;margin:0 0 2px;text-transform:uppercase}
+.sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+h2{font-family:var(--disp);font-weight:500;font-size:17px;letter-spacing:.06em;text-transform:uppercase;
+   margin:26px 0 10px;padding-bottom:5px;border-bottom:1px solid var(--line)}
+h2:first-of-type{margin-top:4px}
+
+.card{background:var(--panel);border:1px solid var(--line);padding:12px;margin-bottom:10px}
+.card.tight{padding:10px}
+.rowx{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.name{font-family:var(--disp);font-size:16px;letter-spacing:.03em;text-transform:uppercase}
+.meta{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.tag{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;
+     border:1px solid var(--line);padding:2px 5px;color:var(--muted)}
+.tag.hot{border-color:var(--safety);color:var(--safety)}
+.tag.due{border-color:var(--bad);color:var(--bad)}
+
+/* ---------- controls ---------- */
+label.field{display:block;margin:14px 0 0}
+label.field .lab{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--muted);
+  text-transform:uppercase;display:flex;justify-content:space-between;margin-bottom:6px}
+label.field .lab b{color:var(--text);font-weight:600}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;margin:0
+}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--line)}
+input[type=range]::-moz-range-track{height:4px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:26px;height:26px;margin-top:-11px;background:var(--safety);
+  border:3px solid var(--bg);border-radius:0;cursor:pointer}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;background:var(--safety);border:3px solid var(--bg);border-radius:0}
+
+.seg{display:flex;border:1px solid var(--line)}
+.seg button{
+  flex:1;background:transparent;border:none;border-right:1px solid var(--line);color:var(--muted);
+  font-family:var(--mono);font-size:11px;letter-spacing:.05em;padding:9px 2px;cursor:pointer;text-transform:uppercase}
+.seg button:last-child{border-right:none}
+.seg button.on{background:var(--sand);color:#171614;font-weight:600}
+.seg button small{display:block;font-size:9px;opacity:.65;letter-spacing:0;margin-top:1px}
+
+button.act{
+  width:100%;background:var(--safety);color:#171614;border:none;padding:14px;
+  font-family:var(--disp);font-size:16px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+button.act:disabled{background:#3A3630;color:#6A6459;cursor:not-allowed}
+button.ghost{
+  width:100%;background:transparent;color:var(--sand);border:1px solid var(--line);padding:11px;
+  font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;margin-top:8px}
+button.mini{background:transparent;border:1px solid var(--line);color:var(--sand);
+  font-family:var(--mono);font-size:11px;padding:7px 12px;cursor:pointer;letter-spacing:.05em}
+button.mini.yes{border-color:var(--safety);color:var(--safety)}
+button.mini.no{color:var(--muted)}
+.btnrow{display:flex;gap:8px;margin-top:10px}
+.btnrow button{flex:1}
+
+/* ---------- pyrometer: the signature ---------- */
+#pyro{border:1px solid var(--line);background:#141311;padding:16px 14px 12px;text-align:center;position:relative;overflow:hidden}
+#pyro .halo{position:absolute;inset:0;opacity:.16;filter:blur(30px);transition:background .25s}
+#pyro .rd{position:relative;font-family:var(--mono);font-size:52px;font-weight:600;line-height:1;letter-spacing:-.03em;transition:color .25s,text-shadow .25s}
+#pyro .rd span{font-size:19px;font-weight:400;letter-spacing:0;margin-left:3px}
+#pyro .cap{position:relative;font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+#pyro .note{position:relative;font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:7px;min-height:15px}
+#scale{position:relative;height:5px;margin-top:11px;background:linear-gradient(90deg,#4b4a46,#7a2a12,#b8461a,#e8801f,#ffbd52,#fff0c2)}
+#scale i{position:absolute;top:-4px;width:2px;height:13px;background:var(--text);transition:left .2s}
+.scalab{display:flex;justify-content:space-between;font-family:var(--mono);font-size:8.5px;color:#6A6459;margin-top:3px}
+
+/* ---------- readouts ---------- */
+.reads{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);margin-top:12px}
+.reads div{background:var(--panel);padding:8px 9px}
+.reads .k{font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+.reads .v{font-family:var(--mono);font-size:14px;font-weight:500;margin-top:2px}
+.reads .v.warn{color:var(--safety)}
+.reads .v.bad{color:var(--bad)}
+.reads .v.ok{color:var(--good)}
+
+/* ---------- castings grid ---------- */
+#tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:5px;margin-top:12px}
+.cst{border:1px solid var(--line);padding:6px 3px;text-align:center;font-family:var(--mono);font-size:9px;
+  background:var(--panel);animation:drop .28s ease both}
+.cst b{display:block;font-size:12px;font-weight:600;margin-bottom:2px}
+.cst.ok{border-color:#4A5B3C}.cst.ok b{color:var(--good)}
+.cst.rj{border-color:#6B3227;background:#241A17}.cst.rj b{color:var(--bad)}
+.cst.hd{border-color:#5B4A1E;background:#241F14}.cst.hd b{color:var(--safety)}
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+/* ---------- root cause ---------- */
+.cause{border-left:3px solid var(--safety);background:var(--panel2);padding:10px 12px;margin-bottom:8px}
+.cause .t{font-family:var(--disp);font-size:14px;letter-spacing:.05em;text-transform:uppercase}
+.cause .w{font-size:13px;color:var(--sand);margin-top:4px}
+.cause .f{font-family:var(--mono);font-size:11px;color:var(--safety);margin-top:6px}
+
+/* ---------- ledger ---------- */
+.led{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12.5px;padding:6px 0;border-bottom:1px solid var(--line)}
+.led.tot{border-bottom:none;border-top:2px solid var(--line);margin-top:4px;padding-top:9px;font-size:15px;font-weight:600}
+.led .neg{color:var(--bad)}.led .pos{color:var(--good)}
+
+/* ---------- dock ---------- */
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:40;background:linear-gradient(180deg,rgba(23,22,20,.6),var(--bg) 32%);
+  padding:14px 12px calc(env(safe-area-inset-bottom) + 14px)}
+#dock .in{max-width:640px;margin:0 auto}
+.err{color:var(--bad);font-family:var(--mono);font-size:11px;text-align:center;margin-bottom:7px;min-height:14px}
+
+.hz{height:6px;background:repeating-linear-gradient(45deg,var(--safety) 0 7px,#171614 7px 14px);margin:18px 0 6px;opacity:.55}
+.tip{font-size:12.5px;color:var(--muted);border-left:2px solid var(--line);padding-left:10px;margin:10px 0}
+.empty{text-align:center;color:var(--muted);font-family:var(--mono);font-size:12px;padding:24px 10px;border:1px dashed var(--line)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="strip">
+  <div class="gauges">
+    <div class="gauge"><div class="k">Day</div><div class="v" id="g-day">1</div></div>
+    <div class="gauge"><div class="k">Cash</div><div class="v" id="g-cash">—</div></div>
+    <div class="gauge"><div class="k">Yield</div><div class="v" id="g-yield">—</div></div>
+    <div class="gauge"><div class="k">Reject</div><div class="v" id="g-rej">—</div></div>
+  </div>
+  <div id="flow">
+    <div data-p="0">Office</div><div data-p="1">Charge</div><div data-p="2">Melt</div>
+    <div data-p="3">Mould</div><div data-p="4">Pour</div><div data-p="5">Inspect</div><div data-p="6">Close</div>
+  </div>
+</div>
+
+<div id="view"></div>
+
+<div id="dock"><div class="in">
+  <div class="err" id="err"></div>
+  <button class="act" id="next">Continue</button>
+</div></div>
+
+<script>
+"use strict";
+
+/* ============ REFERENCE DATA ============ */
+const PARTS = {
+  bracket : {n:"Mounting bracket",   alloy:"LM6",  kg:0.9, thin:0.75, spec:"general",  price:580},
+  pulley  : {n:"V-belt pulley",      alloy:"LM6",  kg:1.8, thin:0.30, spec:"general",  price:1080},
+  manifold: {n:"Hydraulic manifold", alloy:"LM25", kg:2.4, thin:0.45, spec:"pressure", price:1750},
+  housing : {n:"Pump housing",       alloy:"LM25", kg:3.2, thin:0.50, spec:"leak",     price:1980},
+  cover   : {n:"Gearbox cover",      alloy:"LM25", kg:4.5, thin:0.60, spec:"machined", price:2650}
+};
+const SPEC_NOTE = {
+  general :"Visual only. Buyer tolerates minor internal porosity.",
+  pressure:"Pressure tested at buyer. Porosity and shrinkage both rejected. Sr modification required.",
+  leak    :"Leak tested at buyer. Any porosity path through the wall is rejected.",
+  machined:"Machined faces. Sub-surface shrinkage is exposed during machining and rejected."
+};
+const CUSTOMERS = ["Deccan Hydraulics","Sri Venkatesh Pumps","Bharat Agro Equipment",
+  "Kaveri Auto Components","Nandi Engineering Works","Sagar Pneumatics"];
+
+const CAP = 250;            // crucible capacity, kg
+const LADLE = 8;            // moulds poured from one ladle before it goes back for a refill
+const KWH = 8.6;            // electricity, per kWh
+const LABOUR = 5200, OVERHEAD = 2300;
+const NDT_COST = 45;        // per casting
+const MOULD_COST = 55;      // sand + binder per mould
+const CONS = { degas_tab:450, degas_rot:1200, flux:300, refiner:820, modifier:960, filter:38 };
+
+/* ============ STATE ============ */
+let S, H, PHASE, RESULT;
+
+function newGame(){
+  S = {
+    day:1, cash:500000, rep:60,
+    price:{ LM6:238, LM25:254, scrap:154 },
+    stock:{ LM6:0, LM25:0, scrap:0, home:0 },
+    offers:[], orders:[], nextId:1,
+    tot:{ charged:0, good:0, cast:0, rejIn:0, rejCust:0, rev:0, cost:0 },
+    dayCost:0, dayRev:0, dayLog:[]
+  };
+  PHASE = 0; RESULT = null;
+  newOffers(3);
+  render();
+}
+
+/* ============ HELPERS ============ */
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const ri=(a,b)=>Math.floor(rnd(a,b+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const money=v=>"₹"+Math.round(v).toLocaleString("en-IN");
+const pct=v=>(v*100).toFixed(1)+"%";
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+function lerpHex(a,b,t){
+  const p=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+  const A=p(a),B=p(b);
+  return "#"+[0,1,2].map(i=>Math.round(A[i]+(B[i]-A[i])*t).toString(16).padStart(2,"0")).join("");
+}
+const STOPS=[[640,"#4b4a46"],[680,"#7a2a12"],[710,"#b8461a"],[740,"#e8801f"],[770,"#ffbd52"],[810,"#fff0c2"]];
+function glow(t){
+  if(t<=STOPS[0][0])return STOPS[0][1];
+  for(let i=0;i<STOPS.length-1;i++){
+    if(t<=STOPS[i+1][0]) return lerpHex(STOPS[i][1],STOPS[i+1][1],(t-STOPS[i][0])/(STOPS[i+1][0]-STOPS[i][0]));
+  }
+  return STOPS[STOPS.length-1][1];
+}
+
+/* ============ MARKET & ORDERS ============ */
+function moveMarket(){
+  for(const k in S.price){
+    let d = rnd(-0.035,0.035);
+    if(Math.random()<0.07) d += rnd(-0.09,0.09);
+    S.price[k] = clamp(S.price[k]*(1+d), k==="scrap"?110:180, k==="scrap"?230:340);
+  }
+}
+function newOffers(n){
+  S.offers=[];
+  for(let i=0;i<n;i++){
+    const key=pick(Object.keys(PARTS)), p=PARTS[key];
+    const qty=ri(20,90);
+    const repK = 0.86 + S.rep/100*0.30;
+    S.offers.push({
+      id:S.nextId++, cust:pick(CUSTOMERS), key, qty, done:0,
+      price:Math.round(p.price*rnd(0.93,1.09)*repK),
+      due:S.day+ri(3,9), pen:ri(6,14)
+    });
+  }
+}
+
+/* ============ METALLURGY MODEL ============ */
+function heatDefaults(){
+  return { orderId:null, qty:0, scrapPct:20, homePct:0, temp:730, hold:30,
+           degas:"none", flux:false, refiner:false, modifier:false, filter:false,
+           riser:"med", moisture:3.6 };
+}
+const RISER = { small:{yield:0.80,shrink:0.30,n:"Small"}, med:{yield:0.70,shrink:0.10,n:"Medium"}, large:{yield:0.60,shrink:0.02,n:"Large"} };
+const DEGAS = { none:{f:1.00,c:0,n:"None"}, tab:{f:0.55,c:CONS.degas_tab,n:"Tablet"}, rot:{f:0.28,c:CONS.degas_rot,n:"Rotary"} };
+
+function metalNeeded(){
+  const o=order(H.orderId); if(!o) return 0;
+  return H.qty * PARTS[o.key].kg / RISER[H.riser].yield;
+}
+function charge(){
+  const need=metalNeeded();
+  const scrap=need*H.scrapPct/100, home=need*H.homePct/100;
+  return { need, scrap, home, ingot:need-scrap-home };
+}
+function hydrogen(){
+  const c=charge(), f=c.need>0 ? (c.scrap + c.home*0.4)/c.need : 0;
+  let h = 0.075 + f*0.22;
+  h += Math.max(0,H.temp-700)/100 * 0.30;
+  h += H.hold/30 * 0.075;
+  if(!H.flux) h += 0.02;
+  return h * DEGAS[H.degas].f;
+}
+function dross(){
+  const c=charge(), f=c.need>0 ? (c.scrap+c.home*0.5)/c.need : 0;
+  return clamp(1.1 + f*3.2 + Math.max(0,H.temp-700)/100*3.0 + H.hold/60*1.0, 1, 14)/100;
+}
+function energy(){
+  const c=charge();
+  return c.need*(0.62 + Math.max(0,H.temp-660)/100*0.20) + H.hold*0.85;
+}
+
+function runHeat(){
+  const o=order(H.orderId), p=PARTS[o.key];
+  const Hy=hydrogen(), c=charge(), R=RISER[H.riser];
+  const scrapF = c.need>0 ? (c.scrap + c.home*0.4)/c.need : 0;
+  const cast=[];
+  for(let i=0;i<H.qty;i++){
+    const pourT = H.temp - 14 - (i % LADLE)*4.2;             // ladle cools as it empties, then goes back for a refill
+    const d={};
+    d.cold   = Math.random() < clamp((706-pourT)/58,0,0.95)*(0.55+p.thin*0.75);
+    d.poro   = Math.random() < clamp((Hy-0.13)/0.30,0,0.95)*(1+Math.max(0,H.moisture-4.2)*0.5);
+    let sh    = R.shrink + Math.max(0,H.temp-765)/210;
+    if(H.refiner) sh*=0.75; if(H.modifier) sh*=0.85;
+    d.shrink = Math.random() < clamp(sh,0,0.95);
+    d.oxide  = Math.random() < clamp(scrapF*0.22 + (H.flux?0:0.11) + (H.filter?0:0.08),0,0.9);
+    d.sand   = Math.random() < clamp(Math.max(0,H.moisture-4.6)*0.42 + Math.max(0,2.9-H.moisture)*0.34,0,0.9);
+    if(p.spec==="pressure" && !H.modifier && Math.random()<0.30) d.struct=true;
+    d.pourT=Math.round(pourT);
+    d.visible = d.cold||d.oxide||d.sand;                     // caught by eye on the shop floor
+    d.hidden  = d.poro||d.shrink||d.struct;                  // needs NDT, or the buyer finds it
+    cast.push(d);
+  }
+  return { cast, Hy, dross:dross(), charged:c.need, energy:energy(), scrapF };
+}
+
+/* internal inspection: visible defects caught 92% of the time */
+function inspect(res){
+  res.cast.forEach(d=>{ d.caughtIn = d.visible && Math.random()<0.92; });
+}
+/* buyer's own testing */
+function buyerRejects(d,spec){
+  if(!d.hidden) return false;
+  if(spec==="general")  return d.shrink && Math.random()<0.45;
+  if(spec==="machined") return d.shrink || (d.poro&&Math.random()<0.30);
+  return d.poro || d.shrink || d.struct;   // pressure / leak
+}
+
+/* ============ ORDER UTILS ============ */
+const order=id=>S.orders.find(o=>o.id===id);
+function daysLate(o){ return Math.max(0,S.day-o.due); }
+
+/* ============ RENDER ============ */
+function render(){
+  document.getElementById("g-day").textContent = S.day;
+  const cash=document.getElementById("g-cash");
+  cash.textContent = money(S.cash); cash.className = "v"+(S.cash<0?" neg":"");
+  const y = S.tot.charged>0 ? S.tot.good/S.tot.charged : 0;
+  document.getElementById("g-yield").textContent = S.tot.charged>0?pct(y):"—";
+  const rj = S.tot.cast>0 ? (S.tot.rejIn+S.tot.rejCust)/S.tot.cast : 0;
+  const rjEl=document.getElementById("g-rej");
+  rjEl.textContent = S.tot.cast>0?pct(rj):"—";
+  rjEl.className = "v"+(S.tot.cast>0 ? (rj>0.12?" neg":rj<0.05?" pos":"") : "");
+
+  document.querySelectorAll("#flow div").forEach(d=>{
+    const p=+d.dataset.p; d.className = p===PHASE?"on":(p<PHASE?"done":"");
+  });
+  document.getElementById("err").textContent="";
+  ({0:vOffice,1:vCharge,2:vMelt,3:vMould,4:vPour,5:vInspect,6:vClose}[PHASE])();
+  window.scrollTo(0,0);
+}
+const V = h => document.getElementById("view").innerHTML = h;
+function setNext(label,fn,disabled){
+  const b=document.getElementById("next");
+  b.textContent=label; b.disabled=!!disabled; b.onclick=fn;
+}
+function fail(m){ document.getElementById("err").textContent=m; }
+
+/* ---------- PHASE 0 : OFFICE ---------- */
+function vOffice(){
+  let h=`<h1>Day ${S.day}</h1><p class="sub">Shop floor cold. Orders on the desk, metal on the market.</p>`;
+
+  h+=`<h2>Metal market</h2><div class="reads">
+    <div><div class="k">LM6 ingot</div><div class="v">₹${S.price.LM6.toFixed(0)}<span style="font-size:10px;color:var(--muted)">/kg</span></div></div>
+    <div><div class="k">LM25 ingot</div><div class="v">₹${S.price.LM25.toFixed(0)}<span style="font-size:10px;color:var(--muted)">/kg</span></div></div>
+    <div><div class="k">Bought scrap</div><div class="v">₹${S.price.scrap.toFixed(0)}<span style="font-size:10px;color:var(--muted)">/kg</span></div></div>
+    <div><div class="k">Reputation</div><div class="v ${S.rep>70?"ok":S.rep<45?"bad":"warn"}">${Math.round(S.rep)}/100</div></div>
+  </div>
+  <div class="tip">Yard stock — LM6 ${S.stock.LM6.toFixed(0)} kg · LM25 ${S.stock.LM25.toFixed(0)} kg · scrap ${S.stock.scrap.toFixed(0)} kg · returns ${S.stock.home.toFixed(0)} kg</div>`;
+
+  h+=`<h2>Buy metal</h2>`;
+  [["LM6","LM6 ingot",S.price.LM6],["LM25","LM25 ingot",S.price.LM25],["scrap","Bought scrap",S.price.scrap]].forEach(([k,n,p])=>{
+    h+=`<div class="card tight"><div class="rowx"><div><div class="name">${n}</div>
+      <div class="meta">${money(p)}/kg · you hold ${S.stock[k].toFixed(0)} kg</div></div></div>
+      <div class="btnrow">
+        <button class="mini" onclick="buy('${k}',50)">+50 kg</button>
+        <button class="mini" onclick="buy('${k}',100)">+100 kg</button>
+        <button class="mini" onclick="buy('${k}',250)">+250 kg</button>
+      </div></div>`;
+  });
+
+  h+=`<h2>Order book</h2>`;
+  if(!S.orders.length) h+=`<div class="empty">No confirmed orders. Take one below.</div>`;
+  S.orders.forEach(o=>{
+    const p=PARTS[o.key], late=daysLate(o);
+    h+=`<div class="card"><div class="rowx"><div class="name">${p.n}</div>
+      <span class="tag ${late?"due":o.due-S.day<=1?"hot":""}">${late?late+"d late":"due day "+o.due}</span></div>
+      <div class="meta">${esc(o.cust)} · ${o.done}/${o.qty} pcs · ${money(o.price)}/pc · ${p.alloy} · ${p.kg} kg</div></div>`;
+  });
+
+  h+=`<h2>New enquiries</h2>`;
+  if(!S.offers.length) h+=`<div class="empty">Nothing new today.</div>`;
+  S.offers.forEach(o=>{
+    const p=PARTS[o.key];
+    h+=`<div class="card"><div class="rowx"><div class="name">${p.n}</div>
+      <span class="tag">${p.spec}</span></div>
+      <div class="meta">${esc(o.cust)} · ${o.qty} pcs · ${money(o.price)}/pc · due day ${o.due} · ${o.pen}% late penalty</div>
+      <div class="tip" style="margin:8px 0 0">${SPEC_NOTE[p.spec]}</div>
+      <div class="btnrow"><button class="mini yes" onclick="accept(${o.id})">Take the order</button>
+      <button class="mini no" onclick="decline(${o.id})">Pass</button></div></div>`;
+  });
+
+  setNext(S.orders.length?"Start a heat":"No heat today", ()=>{
+    if(!S.orders.length){ closeOut(true); return; }
+    H=heatDefaults(); PHASE=1; render();
+  });
+}
+window.buy=(k,kg)=>{
+  const cost=S.price[k]*kg;
+  if(cost>S.cash) return fail("Not enough cash for that lot.");
+  S.cash-=cost; S.stock[k]+=kg; S.dayCost+=cost; S.tot.cost+=cost;
+  S.dayLog.push([`${kg} kg ${k}`,-cost]); render();
+};
+window.accept=id=>{
+  const i=S.offers.findIndex(o=>o.id===id); if(i<0)return;
+  S.orders.push(S.offers[i]); S.offers.splice(i,1); render();
+};
+window.decline=id=>{ S.offers=S.offers.filter(o=>o.id!==id); S.rep=clamp(S.rep-1,0,100); render(); };
+
+/* ---------- PHASE 1 : CHARGE ---------- */
+function vCharge(){
+  let h=`<h1>Charge the furnace</h1><p class="sub">Pick the job, then decide what goes in the crucible.</p><h2>Job for this heat</h2>`;
+  S.orders.forEach(o=>{
+    const p=PARTS[o.key], on=H.orderId===o.id;
+    h+=`<div class="card tight" onclick="pickJob(${o.id})" style="cursor:pointer;border-color:${on?"var(--safety)":"var(--line)"}">
+      <div class="rowx"><div class="name">${p.n}</div><span class="tag ${on?"hot":""}">${on?"selected":p.alloy}</span></div>
+      <div class="meta">${esc(o.cust)} · ${o.qty-o.done} pcs remaining · ${p.kg} kg each · due day ${o.due}</div></div>`;
+  });
+  const bail=`<button class="ghost" onclick="closeOut(true)">Close the day without a heat</button>`;
+  if(H.orderId===null){ V(h+bail); setNext("Select a job",()=>{},true); return; }
+
+  const o=order(H.orderId), p=PARTS[o.key], R=RISER[H.riser], c=charge();
+  const maxQ=Math.min(o.qty-o.done, Math.floor(CAP*R.yield/p.kg));
+
+  h+=`<h2>Batch size</h2><div class="card">
+    <label class="field"><span class="lab">Castings this heat <b>${H.qty} pcs</b></span>
+      <input type="range" min="1" max="${maxQ}" value="${clamp(H.qty,1,maxQ)}" oninput="setH('qty',+this.value)"></label>
+    <div class="reads">
+      <div><div class="k">Metal required</div><div class="v ${c.need>CAP?"bad":""}">${c.need.toFixed(0)} kg</div></div>
+      <div><div class="k">Crucible</div><div class="v">${CAP} kg</div></div>
+    </div></div>`;
+
+  h+=`<h2>Charge mix</h2><div class="card">
+    <label class="field"><span class="lab">Bought scrap <b>${H.scrapPct}%</b></span>
+      <input type="range" min="0" max="80" value="${H.scrapPct}" oninput="setH('scrapPct',+this.value)"></label>
+    <label class="field"><span class="lab">Own returns — runners &amp; risers <b>${H.homePct}%</b></span>
+      <input type="range" min="0" max="60" value="${H.homePct}" oninput="setH('homePct',+this.value)"></label>
+    <div class="reads">
+      <div><div class="k">${p.alloy} ingot</div><div class="v ${c.ingot>S.stock[p.alloy]?"bad":""}">${c.ingot.toFixed(0)} kg</div></div>
+      <div><div class="k">Bought scrap</div><div class="v ${c.scrap>S.stock.scrap?"bad":""}">${c.scrap.toFixed(0)} kg</div></div>
+      <div><div class="k">Own returns</div><div class="v ${c.home>S.stock.home?"bad":""}">${c.home.toFixed(0)} kg</div></div>
+      <div><div class="k">Metal cost</div><div class="v">${money(c.ingot*S.price[p.alloy]+c.scrap*S.price.scrap)}</div></div>
+    </div>
+    <div class="tip">Scrap is cheap but arrives oxidised and wet — it carries hydrogen and oxide film into the melt. Your own runners are the cleanest cheap metal in the yard.</div>
+  </div>`;
+  V(h+bail);
+  setNext("To the furnace",()=>{
+    const c=charge(), o=order(H.orderId), p=PARTS[o.key];
+    if(c.need>CAP) return fail("Charge exceeds crucible capacity.");
+    if(c.ingot>S.stock[p.alloy]+0.5) return fail(`Short of ${p.alloy} ingot — buy more or raise scrap %.`);
+    if(c.scrap>S.stock.scrap+0.5) return fail("Not enough bought scrap in the yard.");
+    if(c.home>S.stock.home+0.5) return fail("Not enough of your own returns yet.");
+    PHASE=2; render();
+  });
+}
+window.pickJob=id=>{
+  H.orderId=id; const o=order(id), p=PARTS[o.key];
+  H.qty=Math.min(o.qty-o.done, Math.floor(CAP*RISER[H.riser].yield/p.kg));
+  render();
+};
+window.setH=(k,v)=>{ H[k]=v; if(H.scrapPct+H.homePct>90){ H.homePct=90-H.scrapPct; } render(); };
+window.togH=k=>{ H[k]=!H[k]; render(); };
+window.goPhase=p=>{ PHASE=p; render(); };
+window.optH=(k,v)=>{ H[k]=v; render(); };
+
+/* ---------- PHASE 2 : MELT ---------- */
+function vMelt(){
+  const o=order(H.orderId), p=PARTS[o.key], Hy=hydrogen(), c=charge();
+  const g=glow(H.temp);
+  let note = H.temp<700 ? "Sluggish metal. Cold shuts likely in thin sections."
+           : H.temp>770 ? "Superheated. Heavy hydrogen pickup and melt loss."
+           : "Normal pouring range for aluminium.";
+  let h=`<h1>Melt</h1><p class="sub">${p.n} · ${H.qty} pcs · ${c.need.toFixed(0)} kg charged</p>
+  <div id="pyro">
+    <div class="halo" style="background:${g}"></div>
+    <div class="cap">Melt temperature</div>
+    <div class="rd" style="color:${g};text-shadow:0 0 26px ${g}55">${H.temp}<span>°C</span></div>
+    <div class="note">${note}</div>
+    <div id="scale"><i style="left:${clamp((H.temp-640)/180*100,0,99)}%"></i></div>
+    <div class="scalab"><span>640</span><span>solidus 660</span><span>820</span></div>
+  </div>
+  <div class="card" style="border-top:none">
+    <label class="field"><span class="lab">Furnace setpoint <b>${H.temp} °C</b></span>
+      <input type="range" min="660" max="810" value="${H.temp}" oninput="setH('temp',+this.value)"></label>
+    <label class="field"><span class="lab">Holding time <b>${H.hold} min</b></span>
+      <input type="range" min="10" max="120" step="5" value="${H.hold}" oninput="setH('hold',+this.value)"></label>
+  </div>
+
+  <h2>Melt treatment</h2>
+  <div class="card">
+    <div class="meta" style="margin-bottom:6px">DEGASSING</div>
+    <div class="seg">${["none","tab","rot"].map(k=>
+      `<button class="${H.degas===k?"on":""}" onclick="optH('degas','${k}')">${DEGAS[k].n}<small>${DEGAS[k].c?money(DEGAS[k].c):"free"}</small></button>`).join("")}</div>
+    <div class="btnrow" style="flex-wrap:wrap">
+      <button class="mini ${H.flux?"yes":"no"}" onclick="togH('flux')">Flux ${money(CONS.flux)}</button>
+      <button class="mini ${H.refiner?"yes":"no"}" onclick="togH('refiner')">Grain refiner ${money(CONS.refiner)}</button>
+    </div>
+    <div class="btnrow" style="flex-wrap:wrap">
+      <button class="mini ${H.modifier?"yes":"no"}" onclick="togH('modifier')">Sr modifier ${money(CONS.modifier)}</button>
+      <button class="mini ${H.filter?"yes":"no"}" onclick="togH('filter')">Ceramic filters ${money(CONS.filter*H.qty)}</button>
+    </div>
+  </div>
+
+  <div class="reads">
+    <div><div class="k">Dissolved hydrogen</div>
+      <div class="v ${Hy>0.24?"bad":Hy>0.16?"warn":"ok"}">${Hy.toFixed(3)} <span style="font-size:9px;color:var(--muted)">ml/100g</span></div></div>
+    <div><div class="k">Melt loss (dross)</div><div class="v ${dross()>0.06?"bad":""}">${(dross()*100).toFixed(1)}%</div></div>
+    <div><div class="k">Power</div><div class="v">${energy().toFixed(0)} kWh</div></div>
+    <div><div class="k">Treatment cost</div><div class="v">${money(treatCost())}</div></div>
+  </div>
+  <div class="tip">Above 0.20 ml/100g the hydrogen comes out of solution as it freezes and you get gas porosity. It goes up with temperature, with time, and with dirty charge.</div>
+  <button class="ghost" onclick="goPhase(1)">← Back to the charge</button>`;
+  V(h);
+  setNext("To moulding",()=>{ PHASE=3; render(); });
+}
+function treatCost(){
+  return DEGAS[H.degas].c + (H.flux?CONS.flux:0) + (H.refiner?CONS.refiner:0)
+       + (H.modifier?CONS.modifier:0) + (H.filter?CONS.filter*H.qty:0);
+}
+
+/* ---------- PHASE 3 : MOULD ---------- */
+function vMould(){
+  const o=order(H.orderId), p=PARTS[o.key], R=RISER[H.riser], c=charge();
+  const mnote = H.moisture>4.6 ? "Too wet. Steam will blow gas into the casting."
+              : H.moisture<2.9 ? "Too dry. The mould face will erode and wash sand into the cavity."
+              : "Good temper. Mould will hold its edge.";
+  let h=`<h1>Moulding</h1><p class="sub">${H.qty} green sand moulds · ${p.n}</p>
+  <h2>Feeding</h2><div class="card">
+    <div class="seg">${Object.keys(RISER).map(k=>
+      `<button class="${H.riser===k?"on":""}" onclick="optH('riser','${k}')">${RISER[k].n} riser<small>${Math.round(RISER[k].yield*100)}% yield</small></button>`).join("")}</div>
+    <div class="reads">
+      <div><div class="k">Casting yield</div><div class="v">${Math.round(R.yield*100)}%</div></div>
+      <div><div class="k">Shrinkage risk</div><div class="v ${R.shrink>0.2?"bad":R.shrink>0.05?"warn":"ok"}">${Math.round(R.shrink*100)}%</div></div>
+      <div><div class="k">Metal poured</div><div class="v">${c.need.toFixed(0)} kg</div></div>
+      <div><div class="k">Returns after cut-off</div><div class="v">${(c.need*(1-R.yield)).toFixed(0)} kg</div></div>
+    </div>
+    <div class="tip">The riser is a reservoir that feeds liquid metal into the casting as it shrinks. A bigger riser kills shrinkage porosity but you buy, melt and pay power for metal you then cut off and remelt.</div>
+  </div>
+  <h2>Sand</h2><div class="card">
+    <label class="field"><span class="lab">Moisture content <b>${H.moisture.toFixed(1)}%</b></span>
+      <input type="range" min="2.0" max="6.0" step="0.1" value="${H.moisture}" oninput="setH('moisture',+this.value)"></label>
+    <div class="meta">${mnote}</div>
+  </div>
+  <div class="reads">
+    <div><div class="k">Mould consumables</div><div class="v">${money(MOULD_COST*H.qty)}</div></div>
+    <div><div class="k">Moulds</div><div class="v">${H.qty}</div></div>
+  </div>
+  <button class="ghost" onclick="goPhase(2)">← Back to the melt</button>`;
+  V(h);
+  setNext("Tap and pour",()=>{ doPour(); });
+}
+
+/* ---------- PHASE 4 : POUR ---------- */
+function doPour(){
+  const o=order(H.orderId), p=PARTS[o.key], c=charge();
+  // pay for everything consumed
+  S.stock[p.alloy]-=c.ingot; S.stock.scrap-=c.scrap; S.stock.home-=c.home;
+  const power=energy()*KWH, treat=treatCost(), mould=MOULD_COST*H.qty;
+  S.cash-=power+treat+mould; S.dayCost+=power+treat+mould; S.tot.cost+=power+treat+mould;
+  S.dayLog.push(["Power "+energy().toFixed(0)+" kWh",-power],["Melt treatment",-treat],["Moulding consumables",-mould]);
+
+  RESULT = runHeat(); inspect(RESULT);
+  RESULT.ndt=null;
+  S.tot.charged += RESULT.charged;
+  // runners and risers come back, minus melt loss
+  S.stock.home += c.need*(1-RISER[H.riser].yield)*(1-RESULT.dross);
+  PHASE=4; render();
+}
+function vPour(){
+  const o=order(H.orderId), p=PARTS[o.key], R=RESULT;
+  const first=H.temp-14, last=Math.round(H.temp-14-Math.min(H.qty-1,LADLE-1)*4.2);
+  let h=`<h1>Pour</h1><p class="sub">Ladle out. The metal cools while you fill.</p>
+  <div id="pyro">
+    <div class="halo" style="background:${glow(last)}"></div>
+    <div class="cap">First mould → last of the ladle</div>
+    <div class="rd" style="color:${glow(first)};text-shadow:0 0 26px ${glow(first)}55">${first}<span>°C</span>
+      <span style="color:var(--muted);font-size:22px;margin:0 6px">→</span>
+      <span style="color:${glow(last)};font-size:52px;font-weight:600;margin:0">${last}</span><span>°C</span></div>
+    <div class="note">${last<700?"The tail of each ladle went in cold.":"Ladle held temperature to the last mould."}</div>
+    <div id="scale"><i style="left:${clamp((last-640)/180*100,0,99)}%"></i></div>
+    <div class="scalab"><span>640</span><span>solidus 660</span><span>820</span></div>
+  </div>
+  <h2>Shakeout — visual inspection</h2>`;
+  const seen=R.cast.filter(d=>d.caughtIn).length;
+  h+=`<div id="tray">`;
+  R.cast.forEach((d,i)=>{
+    const cls = d.caughtIn?"rj":"ok";
+    const lab = d.caughtIn ? (d.cold?"CS":d.sand?"SI":"OX") : "—";
+    h+=`<div class="cst ${cls}" style="animation-delay:${Math.min(i*22,900)}ms"><b>${lab}</b>${d.pourT}°</div>`;
+  });
+  h+=`</div>
+  <div class="reads">
+    <div><div class="k">Poured</div><div class="v">${R.cast.length}</div></div>
+    <div><div class="k">Scrapped at shakeout</div><div class="v ${seen?"bad":"ok"}">${seen}</div></div>
+    <div><div class="k">Melt loss</div><div class="v">${(R.dross*100).toFixed(1)}%</div></div>
+    <div><div class="k">Hydrogen in melt</div><div class="v ${R.Hy>0.24?"bad":R.Hy>0.16?"warn":"ok"}">${R.Hy.toFixed(3)}</div></div>
+  </div>
+  <div class="tip">CS cold shut · SI sand inclusion · OX oxide inclusion. These are surface defects — your fettler sees them. Gas and shrinkage are inside the casting and nothing here will show them.</div>`;
+  V(h);
+  setNext("Inspection",()=>{ PHASE=5; render(); });
+}
+
+/* ---------- PHASE 5 : INSPECT / NDT ---------- */
+function vInspect(){
+  const o=order(H.orderId), p=PARTS[o.key], R=RESULT;
+  const survivors=R.cast.filter(d=>!d.caughtIn);
+  if(R.ndt===null){
+    V(`<h1>Inspection</h1><p class="sub">${survivors.length} castings passed the eye. What is inside them is still unknown.</p>
+    <div class="card"><div class="name">${p.n} — ${p.spec}</div>
+      <div class="tip" style="margin:8px 0 0">${SPEC_NOTE[p.spec]}</div></div>
+    <h2>Non-destructive testing</h2>
+    <div class="card">
+      <div class="meta">X-ray / leak test · ${money(NDT_COST)} per casting · ${survivors.length} pcs = <b style="color:var(--text)">${money(NDT_COST*survivors.length)}</b></div>
+      <div class="tip">Testing here costs you the part. Letting the buyer find it costs you the part, the freight, the penalty and the relationship.</div>
+      <div class="btnrow">
+        <button class="mini yes" onclick="setNDT(true)">Test the lot</button>
+        <button class="mini no" onclick="setNDT(false)">Ship untested</button>
+      </div></div>
+    <div class="hz"></div>
+    <div class="tip">This is the decision that separates a foundry that makes money from one that makes castings.</div>`);
+    setNext("Choose an option",()=>{},true); return;
+  }
+
+  // resolve
+  const spec=p.spec; let good=0,rejIn=0,rejCust=0;
+  survivors.forEach(d=>{
+    const wouldFail = buyerRejects(d,spec);
+    if(R.ndt && d.hidden && wouldFail){ d.caughtNDT=true; rejIn++; }
+    else if(!R.ndt && wouldFail){ d.custRej=true; rejCust++; }
+    else good++;
+  });
+  rejIn += R.cast.filter(d=>d.caughtIn).length;
+  R.good=good; R.rejIn=rejIn; R.rejCust=rejCust;
+
+  let h=`<h1>Results</h1><p class="sub">${R.ndt?"Lot tested before despatch.":"Lot shipped untested."}</p><div id="tray">`;
+  R.cast.forEach((d,i)=>{
+    let cls="ok",lab="OK";
+    if(d.caughtIn){cls="rj";lab=d.cold?"CS":d.sand?"SI":"OX";}
+    else if(d.caughtNDT){cls="hd";lab=d.poro?"GP":d.shrink?"SH":"ST";}
+    else if(d.custRej){cls="rj";lab="RET";}
+    h+=`<div class="cst ${cls}" style="animation-delay:${Math.min(i*18,700)}ms"><b>${lab}</b>${d.pourT}°</div>`;
+  });
+  h+=`</div><div class="reads">
+    <div><div class="k">Accepted</div><div class="v ok">${good}</div></div>
+    <div><div class="k">Scrapped in house</div><div class="v ${rejIn?"warn":"ok"}">${rejIn}</div></div>
+    <div><div class="k">Returned by buyer</div><div class="v ${rejCust?"bad":"ok"}">${rejCust}</div></div>
+    <div><div class="k">Rejection rate</div><div class="v ${(rejIn+rejCust)/R.cast.length>0.12?"bad":"ok"}">${pct((rejIn+rejCust)/R.cast.length)}</div></div>
+  </div>`;
+
+  const causes=rootCause(R,p);
+  if(causes.length){ h+=`<h2>Root cause</h2>`; causes.forEach(c=>{
+    h+=`<div class="cause"><div class="t">${c.t}</div><div class="w">${c.w}</div><div class="f">→ ${c.f}</div></div>`; });
+  } else {
+    h+=`<h2>Root cause</h2><div class="cause"><div class="t">Clean heat</div>
+      <div class="w">Nothing significant went wrong. Temperature, treatment and feeding were all inside the window.</div>
+      <div class="f">→ Now see whether you made money doing it.</div></div>`;
+  }
+  V(h);
+  setNext("Close the day",()=>{ closeOut(false); });
+}
+window.setNDT=v=>{
+  if(v){
+    const n=RESULT.cast.filter(d=>!d.caughtIn).length, c=NDT_COST*n;
+    S.cash-=c; S.dayCost+=c; S.tot.cost+=c; S.dayLog.push(["NDT "+n+" pcs",-c]);
+  }
+  RESULT.ndt=v; render();
+};
+
+function rootCause(R,p){
+  const n=R.cast.length, c=[], f=t=>R.cast.filter(t).length/n;
+  if(f(d=>d.cold)>0.05) c.push({t:"Cold shut",
+    w:`Metal froze before the two streams met. Each ladle starts at ${H.temp-14}°C and is down to ${Math.round(H.temp-14-Math.min(n-1,LADLE-1)*4.2)}°C by its last mould. This part has thin sections.`,
+    f:`Raise the furnace setpoint. Thin sections need hotter metal, and the last moulds off a ladle are always the coldest.`});
+  if(f(d=>d.poro)>0.05) c.push({t:"Gas porosity",
+    w:`Melt carried ${R.Hy.toFixed(3)} ml/100g of hydrogen. It stays dissolved in the liquid and comes out as bubbles the moment it freezes.`,
+    f:`${H.degas==="none"?"Degas the melt — you skipped it entirely.":"Degas harder, "}${H.temp>750?"drop the temperature, ":""}${H.hold>45?"cut the holding time, ":""}${R.scrapF>0.4?"use less bought scrap.":"keep the charge clean."}`});
+  if(f(d=>d.shrink)>0.05) c.push({t:"Shrinkage",
+    w:`Aluminium loses about 6% of its volume freezing. With a ${RISER[H.riser].n.toLowerCase()} riser there was not enough liquid left to feed the last part to solidify.`,
+    f:`Go up a riser size and accept the yield hit${H.temp>765?", and stop superheating — hot metal shrinks more":""}.`});
+  if(f(d=>d.oxide)>0.05) c.push({t:"Oxide inclusion",
+    w:`Aluminium grows an oxide skin instantly. Turbulence folds it into the metal, and dirty charge brings its own.`,
+    f:`${H.flux?"":"Flux the melt. "}${H.filter?"":"Put a ceramic filter in the gating. "}${R.scrapF>0.4?"Cut the bought scrap fraction.":"Pour calmly, keep the ladle low."}`});
+  if(f(d=>d.sand)>0.05) c.push({t:"Sand inclusion",
+    w:`Mould at ${H.moisture.toFixed(1)}% moisture. ${H.moisture>4.6?"Wet sand steams and blows.":"Dry sand has no green strength and washes away as the metal runs."}`,
+    f:`Bring temper back to 3.2–4.2%.`});
+  if(f(d=>d.struct)>0.02) c.push({t:"Unmodified structure",
+    w:`Pressure-rated parts need strontium modification to break up coarse silicon plates. Without it the part is brittle and leaks under pressure.`,
+    f:`Add the Sr modifier on any pressure or leak-tested job.`});
+  if(R.rejCust>0) c.push({t:"Returned by the buyer",
+    w:`${R.rejCust} pcs shipped untested and came back. You paid for the metal, the power, the labour and the freight, then paid a penalty on top.`,
+    f:`On ${p.spec} work, test before despatch. It is almost always cheaper.`});
+  return c.slice(0,4);
+}
+
+/* ---------- PHASE 6 : CLOSE ---------- */
+function closeOut(skipped){
+  S.dayCost+=LABOUR+OVERHEAD; S.cash-=LABOUR+OVERHEAD; S.tot.cost+=LABOUR+OVERHEAD;
+  S.dayLog.push(["Wages",-LABOUR],["Overheads",-OVERHEAD]);
+
+  if(!skipped && RESULT){
+    const o=order(H.orderId), p=PARTS[o.key];
+    o.done+=RESULT.good;
+    S.tot.cast+=RESULT.cast.length; S.tot.good+=RESULT.good*p.kg;
+    S.tot.rejIn+=RESULT.rejIn; S.tot.rejCust+=RESULT.rejCust;
+    // rejects go back to the yard as your own returns
+    S.stock.home += (RESULT.rejIn+RESULT.rejCust)*p.kg*0.97;
+
+    const rev=RESULT.good*o.price; S.cash+=rev; S.dayRev+=rev; S.tot.rev+=rev;
+    S.dayLog.push([`${RESULT.good} pcs accepted`,rev]);
+
+    if(RESULT.rejCust>0){
+      const pen=RESULT.rejCust*o.price*1.4;
+      S.cash-=pen; S.dayCost+=pen; S.tot.cost+=pen;
+      S.dayLog.push([`${RESULT.rejCust} pcs returned + penalty`,-pen]);
+      S.rep=clamp(S.rep-RESULT.rejCust*0.9,0,100);
+    } else S.rep=clamp(S.rep+1.5,0,100);
+
+    if(o.done>=o.qty){
+      const late=daysLate(o);
+      if(late>0){
+        const pen=o.qty*o.price*(o.pen/100)*Math.min(late,5);
+        S.cash-=pen; S.dayCost+=pen; S.tot.cost+=pen;
+        S.dayLog.push([`Late delivery ${late}d`,-pen]); S.rep=clamp(S.rep-late*1.5,0,100);
+      } else S.rep=clamp(S.rep+4,0,100);
+      S.orders=S.orders.filter(x=>x.id!==o.id);
+    }
+  }
+  S.skipped=skipped; PHASE=6; render();
+}
+function vClose(){
+  let h=`<h1>Day ${S.day} closed</h1><p class="sub">${S.skipped?"Furnace stayed cold. The overheads did not.":"Books for the day."}</p><div class="card">`;
+  S.dayLog.forEach(([k,v])=>{
+    h+=`<div class="led"><span>${esc(k)}</span><span class="${v<0?"neg":"pos"}">${v<0?"−":"+"}${money(Math.abs(v))}</span></div>`;
+  });
+  const net=S.dayRev-S.dayCost;
+  h+=`<div class="led tot"><span>Day result</span><span class="${net<0?"neg":"pos"}">${net<0?"−":"+"}${money(Math.abs(net))}</span></div></div>
+  <div class="reads">
+    <div><div class="k">Cash in hand</div><div class="v ${S.cash<0?"bad":""}">${money(S.cash)}</div></div>
+    <div><div class="k">Reputation</div><div class="v ${S.rep>70?"ok":S.rep<45?"bad":"warn"}">${Math.round(S.rep)}/100</div></div>
+    <div><div class="k">Metal yield to date</div><div class="v">${S.tot.charged>0?pct(S.tot.good/S.tot.charged):"—"}</div></div>
+    <div><div class="k">Rejection to date</div><div class="v">${S.tot.cast>0?pct((S.tot.rejIn+S.tot.rejCust)/S.tot.cast):"—"}</div></div>
+  </div>
+  <div class="tip">Metal yield is good castings shipped divided by everything you melted. Runners, risers, dross and rejects all live in that gap. In a real aluminium foundry 55–70% is normal and every point above it is profit.</div>`;
+
+  if(S.cash<-100000){
+    h+=`<div class="hz"></div><h2>Out of cash</h2>
+    <div class="cause"><div class="t">The bank has stopped you</div>
+      <div class="w">You ran ${S.day} days and finished ${money(S.cash)} in the hole. Rejection rate ${S.tot.cast>0?pct((S.tot.rejIn+S.tot.rejCust)/S.tot.cast):"—"}, metal yield ${S.tot.charged>0?pct(S.tot.good/S.tot.charged):"—"}.</div>
+      <div class="f">→ Most small foundries die of yield and rejection, not of bad luck.</div></div>`;
+    V(h); setNext("Start again",()=>newGame()); return;
+  }
+  V(h);
+  setNext("Next day",()=>{
+    S.day++; S.dayCost=0; S.dayRev=0; S.dayLog=[]; RESULT=null; H=null;
+    moveMarket(); newOffers(ri(1,3));
+    S.orders.forEach(o=>{ if(daysLate(o)>6){ S.rep=clamp(S.rep-8,0,100);
+      const pen=o.qty*o.price*(o.pen/100)*3; S.cash-=pen; S.dayLog.push(["Cancelled: "+PARTS[o.key].n,-pen]); S.dayCost+=pen; }});
+    S.orders=S.orders.filter(o=>daysLate(o)<=6);
+    PHASE=0; render();
+  });
+}
+
+newGame();
+</script>
+</body>
+</html>
